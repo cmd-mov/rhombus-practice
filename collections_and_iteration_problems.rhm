@@ -1,0 +1,50 @@
+#lang rhombus
+
+// Problem 1: List pattern matching & Splicing
+// Write a function swap_ends(lst) that takes a list of at least two elements and returns a new list with the first and last elements swapped. Leave the middle elements untouched.
+
+fun swap_ends([fst, mid, ..., lst]):
+  [lst, mid, ..., fst]
+
+// Problem 2: Mutable Array In-Place Update
+// Write a function double_evens_bang(arr) that takes an Array of integers and mutates it in place, doubling every even number while leaving odd numbers unchanged.
+fun double_even_bang(arr :: Array):
+  for (i in 0..arr.length()):
+    keep_when arr[i] rem 2 == 0
+    arr[i] := arr[i] * 2
+  arr
+
+// Problem 3: Safe Map Lookups & Functional Updates
+// Write a function increment_count(counts, key) that takes an immutable Map of strings to integers and a string key.
+// Return a new Map where the value for key is incremented by 1 (or initialized to 1 if key is not in the map).
+fun increment_counts(counts, key):
+  if key in counts
+  | counts ++ {key: counts[key] + 1}
+  | counts ++ {key: 1}
+
+// Problem 4:Set Operations
+// Write a function unique_to_one(s1, s2) that takes two Sets and returns a new Set containing elements that appear in either s1 or s2, but not both (symmetric difference)
+fun unique_to_one(s1, s2):
+  s1.subtract(s2).union(s2.subtract(s1))
+
+// Problem 5: Repetition without for
+// Write a function zip_to_map(keys, vals) that takes two lists of equal length and builds an immutable Map pairing each key with its corresponding value—without writing a for loop.
+fun zip_to_map([key,...], [val,...]):
+  {key: val, ...}
+
+// Problem 6: Filtering & Accumulating with for
+// Write a function sum_multiples(n) that returns the sum of all integers from 1 up to n (inclusive) that are divisible by 3 or 5
+fun sum_multiples(n :: Int):
+  for values(sum = 0) (i in 1..=n):
+    keep_when i rem 3 == 0 || i rem 5 == 0
+    sum + i
+
+// Problem 7: Pipeline and function shorthand
+// Rewrite the following logic as a single pipeline expression using |> and _ shorthand:
+// Given a list of integers nums, keep only the positive numbers, square each of them, and return their sum.
+fun pipeline_ops(nums :: List.of(Int)):
+  nums
+    |> List.filter(_, ~keep: (_ > 0))
+    |> List.map(_, (_ ** 2))
+    |> fun (xs): math.sum(& xs)
+

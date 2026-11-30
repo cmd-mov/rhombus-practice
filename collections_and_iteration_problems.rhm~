@@ -1,0 +1,23 @@
+#lang rhombus
+
+// Problem 1: List pattern matching & Splicing
+// Write a function swap_ends(lst) that takes a list of at least two elements and returns a new list with the first and last elements swapped. Leave the middle elements untouched.
+
+fun swap_ends([fst, mid, ..., lst]):
+  [lst, mid, ..., fst]
+
+// Problem 2: Mutable Array In-Place Update
+// Write a function double_evens_bang(arr) that takes an Array of integers and mutates it in place, doubling every even number while leaving odd numbers unchanged.
+fun double_even_bang(arr :: Array):
+  for (i in 0..arr.length()):
+    keep_when arr[i] rem 2 == 0
+    arr[i] := arr[i] * 2
+  arr
+
+// Problem 3: Safe Map Lookups & Functional Updates
+// Write a function increment_count(counts, key) that takes an immutable Map of strings to integers and a string key.
+// Return a new Map where the value for key is incremented by 1 (or initialized to 1 if key is not in the map).
+fun increment_counts(counts, key):
+  if key in counts
+  | counts[key] ++ {key: counts[key] + 1}
+  | counts ++ {key: 1}
