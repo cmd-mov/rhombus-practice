@@ -1,0 +1,39 @@
+#lang rhombus
+
+// Problem 1: Basic Classes, Annotations, and Pattern Matching (Beginner)
+// Goal: Practice class definitions, field annotations (::), and matching on instances
+// - Define a class Book(title :: String, author :: String, pages :: Int).
+// - Add a method is_long() that returns #true if pages is greater than 300, and #false otherwise.
+// - Write a standalone function describe(b :: Book) that uses match to destructure b and returns a formatted string like "Dune by Frank Herbert (412 pages)".
+
+class Book(title :: String, author :: String, pages :: Int):
+  method is_long():
+    pages > 300
+
+
+fun describe(b :: Book):
+  b.title ++ " by " ++ b.author
+
+def dune = Book("Dune", "Frank Herbert", 2000)
+describe(dune)
+
+// Problem 2: Inheritance, nonfinal, and super (Beginner–Intermediate)
+// Goal: Practice Rhombus's default-final rule and method overriding.
+// - Define a class Vehicle(make :: String, speed :: Int) that can be subclassed (remember: classes are final by default in Rhombus).
+// - Give Vehicle a method travel_time(distance :: Real) :: Real that returns distance / speed.
+// - Define a subclass ElectricCar(battery_range :: Int) that extends Vehicle.
+// - Override travel_time(distance :: Real) so that if distance is greater than battery_range, it adds 0.5 (hours for a charging stop) to the result of super.travel_time(distance).
+
+class Vehicle(make :: String, speed :: Int):
+  nonfinal
+  method travel_time(distance :: Real) :: Real:
+    distance / speed
+
+class ElectricCar(battery_range :: Int):
+  extends Vehicle
+  override method travel_time(distance :: Real) :: Real:
+    if distance > battery
+    | super.travel_time(distance) + 0.5
+    | super.travel_time(distance)
+
+

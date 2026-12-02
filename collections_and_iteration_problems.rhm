@@ -100,3 +100,5 @@ fun top_three(scores):
     |> List.sort(_, (_ > _))
     |> (fun (xs): List.take(xs, math.min(3, xs.length())))
     |> List.map(_, (_ * 2))
+
+  

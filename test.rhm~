@@ -1,0 +1,4 @@
+#lang rhombus
+
+fun double(x):
+  x * 2

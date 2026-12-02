@@ -1,0 +1,120 @@
+#lang rhombus
+
+// Problem 1: Basic Classes, Annotations, and Pattern Matching
+// Goal: Practice class definitions, field annotations (::), and matching on instances
+// - Define a class Book(title :: String, author :: String, pages :: Int).
+// - Add a method is_long() that returns #true if pages is greater than 300, and #false otherwise.
+// - Write a standalone function describe(b :: Book) that uses match to destructure b and returns a formatted string like "Dune by Frank Herbert (412 pages)".
+
+class Book(title :: String, author :: String, pages :: Int):
+  method is_long():
+    pages > 300
+
+
+fun describe(b :: Book):
+  b.title ++ " by " ++ b.author
+
+def dune = Book("Dune", "Frank Herbert", 2000)
+describe(dune)
+
+// Problem 2: Inheritance, nonfinal, and super
+// Goal: Practice Rhombus's default-final rule and method overriding.
+// - Define a class Vehicle(make :: String, speed :: Int) that can be subclassed (remember: classes are final by default in Rhombus).
+// - Give Vehicle a method travel_time(distance :: Real) :: Real that returns distance / speed.
+// - Define a subclass ElectricCar(battery_range :: Int) that extends Vehicle.
+// - Override travel_time(distance :: Real) so that if distance is greater than battery_range, it adds 0.5 (hours for a charging stop) to the result of super.travel_time(distance).
+
+class Vehicle(make :: String, speed :: Int):
+  nonfinal
+  method travel_time(distance :: Real) :: Real:
+    distance / speed
+
+class ElectricCar(battery_range :: Int):
+  extends Vehicle
+  override method travel_time(distance :: Real) :: Real:
+    super.travel_time(distance) + (if distance > battery_range | 0.5 | 0) 
+
+def mb = Vehicle("Merz", 120)
+mb.travel_time(60)
+
+def tesla = ElectricCar("Tesla S", 150, 450)
+tesla.travel_time(600)
+
+// Problem 3: Interfaces, Default Methods, and Result Contracts)
+// Goal: Practice interface declarations, default method implementations, and enforced return annotations.
+// - Define an interface Discountable with:
+//   -- An abstract method base_price() :: Real.
+//   -- A default method price_after_discount(pct :: Real) :: Real that computes base_price() * (1 - pct / 100).
+// - Implement Discountable in two classes:
+//   -- SingleItem(name :: String, cost :: Real) where base_price() returns cost.
+//   -- Bundle(items :: List.of(Discountable)) where base_price() sums the base_price() of all items in the list.
+// - Bonus check: Try returning a String from base_price() in a test class to see how Rhombus enforces interface result annotations at runtime.
+interface Discountable:
+  method base_price() :: Real
+  method price_after_discount(pct :: Real) :: Real:
+    base_price() * (1 - pct / 100)
+
+class SingleItem(name :: String, cost :: Real):
+  implements:
+    Discountable
+  override base_price():
+    cost
+
+class Bundle(items :: List.of(Discountable)):
+  implements:
+    Discountable
+  override method base_price():
+    for math.sum (item in items):
+      item.base_price()
+
+def tb = SingleItem("toothbrush", 5)
+tb.base_price()
+tb.price_after_discount(10)
+
+def bag = Bundle([SingleItem("orange", 2), SingleItem("banana", 1)])
+bag.base_price()
+
+// Problem 4:  Custom Constructors and Keyword Arguments 
+// Goal: Practice custom constructor clauses and delegating to super(...).
+// - Define a nonfinal class Rectangle(width :: Real, height :: Real) with a method area() :: Real.
+// - Add a custom constructor to Rectangle that accepts keyword arguments ~width: w and ~height: h.
+// - Define a subclass Square() extending Rectangle with a custom constructor (~side: s) that delegates to super(~width: s, ~height: s)().
+// - Verify that Square(~side: 5).area() evaluates to 25.
+class Rectangle(width :: Real, height :: Real):
+  nonfinal
+  constructor(~width: w :: Real, ~height: h :: Real):
+    super(w, h)
+  method area() :: Real:
+    width * height
+
+class Square():
+  extends Rectangle
+  constructor(~side: s :: Real):
+    super(~width: s, ~height: s)()
+
+Square(~side: 5).area()
+
+// Problem 5: Mutable State vs. Functional Updates
+// Goal: Contrast mutable fields with immutable functional updates (with). // - Version A (Mutable): Define a class MutableAccount(mutable balance :: Real) with a method deposit(amount :: Real) that updates balance in place using := and returns the new balance.
+// - Version B (Immutable): Define a class ImmutableAccount(balance :: Real) with a method deposit(amount :: Real) that returns a new ImmutableAccount using this with (balance = balance + amount) (or by constructing a new instance).
+// - Write a short snippet demonstrating that calling deposit on MutableAccount mutates the original reference, while ImmutableAccount leaves the original unchanged.
+class MutableAccount(mutable balance :: Real):
+  method deposit(amount :: Real) :: Real:
+    balance := balance + amount
+    balance
+
+MutableAccount(5).deposit(4)
+
+class ImmutableAccount(balance :: Real):
+  method deposit(amount :: Real) :: ImmutableAccount:
+    this with (balance = balance + amount)
+
+ImmutableAccount(5).deposit(3)
+
+def old1 = MutableAccount(3.5)
+old1.deposit(2.5)
+old1
+
+def old2 = ImmutableAccount(3.5)
+old2.deposit(2.5)
+old2
