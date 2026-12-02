@@ -48,3 +48,55 @@ fun pipeline_ops(nums :: List.of(Int)):
     |> List.map(_, (_ ** 2))
     |> fun (xs): math.sum(& xs)
 
+// Problem 8: Divisible squares
+// Write a function divisible_squares(n) that takes a positive integer n and returns a List of the
+// squares of all numbers from 1 to n (inclusive) that are divisible by 3 or 5, excluding any number divisible by 15.
+fun divisible_squares(n) :: List.of(Int):
+  for List (i in 1..=n):
+    keep_when (i rem 3 == 0 || i rem 5 == 0) && !(i rem 15 == 0)
+    i ** 2
+
+// Problem 9: Word Frequency & Map Inversion
+// Write two functions:
+// 1. word_counts(words) takes a List of strings and returns a Map mapping each word to how many times it appears.
+// 2. invert_unique(m) takes a Map (assuming all values are unique) and returns a new Map with keys and values swapped.
+fun word_counts(words :: List.of(String)):
+  for values(counts_map =  Map()) (word in words):
+    if word in counts_map
+    | counts_map ++ {word: counts_map[word] + 1}
+    | counts_map ++ {word: 1}
+
+// Problem 10: Zip without a loop
+// Write a function make_record(keys, vals) that takes two equal-length Lists and returns a Map pairing each key with its corresponding value—without using for.
+// Then, write a variadic function merge_all(m, ...) that accepts any number of Map arguments and merges them into a single Map (later maps overwrite earlier keys).
+fun make_record([key, ...], [val, ...]):
+  [{key: val}, ...]
+
+fun merge_all(m, ...):
+  Map{& m,...}
+  // or Map{}.append(m,...)
+
+// Problem 11: Target-Sum Pairs (Sets & Nested each)
+// Write a function target_pairs(nums, target) that takes a List of integers and a target integer, and returns a Set of all unique
+// two-element lists [a, b] (where a <= b) from nums that add up to target. Do not pair an element with itself at the same index.
+fun target_pairs(nums, target):
+  for Set:
+    each i in 0..nums.length()
+    each j in (i + 1)..nums.length()
+    keep_when nums[i] + nums[j] == target
+    def a = nums[i]
+    def b = nums[j]
+    if a <= b | [a, b] | [b, a]
+
+// Problem 12: Clean & Rank Scores (Function Shorthand & Pipelines)
+// Given a List of raw scores (which may include negative numbers and duplicates), write a pipeline expression or function top_three(scores) that:
+// 1. Removes negative numbers.
+// 2. Doubles each remaining score.
+// 3. Sorts the scores in descending order.
+// 4. Returns the first 3 elements (or fewer if less than 3 remain).
+fun top_three(scores):
+  scores
+    |> List.filter(_, ~keep: (_ >= 0))
+    |> List.sort(_, (_ > _))
+    |> (fun (xs): List.take(xs, math.min(3, xs.length())))
+    |> List.map(_, (_ * 2))
