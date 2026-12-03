@@ -118,3 +118,194 @@ old1
 def old2 = ImmutableAccount(3.5)
 old2.deposit(2.5)
 old2
+
+// Problem 6: Bank Account Hierarchy
+// Focus: nonfinal, mutable fields, extends, override, and super
+// 1. Define a nonfinal class Account(owner :: String, mutable balance :: Real) with:
+// - method deposit(amount :: Real) — adds amount to balance using :=.
+// - method withdraw(amount :: Real) :: Boolean — if balance is at least amount, subtracts amount and returns #true; otherwise leaves balance unchanged and returns #false.
+// 2. Define a subclass CheckingAccount(fee :: Real) that extends Account and overrides withdraw(amount :: Real) so each withdrawal costs amount + fee. Delegate the actual balance check and deduction to super.withdraw(...).
+class Account(owner :: String, mutable balance :: Real):
+  nonfinal
+  method deposit(amount :: Real):
+    balance := balance + amount
+  method withdraw(amount :: Real) :: Boolean:
+    if balance >= amount
+    | balance := balance - amount
+      #true
+    | #false
+
+class CheckingAccount(fee :: Real):
+  extends Account
+  override withdraw(amount :: Real):
+    if balance > (amount + fee)
+    | balance := balance - amount - fee
+      #true
+    | #false
+
+def acc = CheckingAccount("Ada", 100, 2)
+acc.withdraw(20)   
+acc.withdraw(77)
+acc.deposit(10)
+
+// Problem 7: Geometry Interface with Default Methods
+// Focus: interface, implements, default methods, and result-annotation enforcement
+// 1. Define an interface Shape with:
+// - Abstract method area() :: Real
+// - Abstract method perimeter() :: Real
+// - Implemented default method is_empty() :: Boolean returning area() == 0
+// - Implemented default method is_larger_than(other :: Shape) :: Boolean comparing this.area() against other.area()
+// 2. Define Rectangle(width :: Real, height :: Real) and Circle(radius :: Real) implementing Shape.
+// 3. Write a function total_area(shapes :: List.of(Shape)) :: Real that sums the areas of all shapes in the list.
+// 4. Bonus check: Define a class BrokenShape() implementing Shape whose area() returns "unknown", then call BrokenShape().area() to confirm Rhombus enforces Shape's Real result contract at runtime.
+interface Shape:
+  method area() :: Real
+  method perimeter() :: Real
+  method is_empty() :: Boolean:
+    area() == 0
+  method is_larger_than(other :: Shape) :: Boolean:
+    this.area() > other.area()
+
+class Rectangle2(width :: Real, height :: Real):
+  implements:
+    Shape
+  override area():
+    width * height
+  override perimeter():
+    2 * (width + height)
+
+class Circle(radius :: Real):
+  implements:
+    Shape
+  override area():
+    math.pi * radius * radius
+  override perimeter():
+    2 * math.pi * radius
+
+fun total_area(shapes :: List.of(Shape)) :: Real:
+  for math.sum (shape in shapes):
+    shape.area()
+
+def r = Rectangle2(3, 4)
+def c = Circle(2)
+r.is_empty()       
+Rectangle2(0, 5).is_empty()
+c.is_larger_than(r) 
+total_area([r, c])  
+
+class BrokenShape():
+  implements:
+    Shape
+  override area():
+    "unknown"
+  override perimeter():
+    "unknown"
+
+// BrokenShape.area(BrokenShape())
+
+// Problem 8: Composable Interfaces
+// Focus: Interface inheritance (extends) and implementing multiple interfaces
+// 1. Define interface Serializable with abstract method serialize() :: String.
+// 2. Define interface Storable that extends Serializable, adding:
+// - Abstract method storage_key() :: String
+// - Implemented default method record_line() :: String returning storage_key() ++ ": " ++ serialize()
+// 3. Define interface Taggable with:
+// - Abstract method tags() :: List.of(String)
+// - Implemented default method has_tag(target :: String) :: Boolean
+// 4. Define class Note(id :: Int, title :: String, tag_list :: List.of(String)) that implements both Storable and Taggable (use "note-" ++ to_string(id) as the storage key and title as the serialized form).
+interface Serializable:
+  method serialize() :: String
+
+interface Storable:
+  extends Serializable
+  method storage_key() :: String
+  method record_line() :: String:
+    storage_key() ++ ": " ++ serialize()
+
+interface Taggable:
+  method tags() :: List.of(String)
+  method has_tag(target :: String) :: Boolean:
+    for any (t in tags()):
+    t == target
+
+class Note(id :: Int, title :: String, tag_list :: List.of(String)):
+  implements:
+    Storable
+    Taggable
+  override storage_key():
+    "note-" ++ to_string(id)
+  override serialize():
+    title
+  override tags():
+    tag_list
+
+// Problem 9: Expression Tree Evaluator
+// Focus: abstract methods, final methods, and recursive dynamic dispatch
+// 1. Define a nonfinal base class Expr() with:
+// - abstract eval(env :: Map.of(Symbol, Real)) :: Real
+// - final eval_closed() :: Real — calls eval({}) (cannot be overridden by subclasses)
+// 2. Define four subclasses extending Expr:
+// - Lit(n :: Real) — evaluates to n
+// - Var(name :: Symbol) — looks up name in env
+// - Add(left :: Expr, right :: Expr) — evaluates to left.eval(env) + right.eval(env)
+// - Mul(left :: Expr, right :: Expr) — evaluates to left.eval(env) * right.eval(env)
+// 3. Verify the modifiers: Confirm that instantiating Expr() directly fails because of the abstract method, and attempting to override eval_closed() in a subclass fails because of final.
+class Expr():
+  nonfinal
+  abstract eval(env :: Map.of(Symbol, Real)) :: Real
+  method eval_closed() :: Real:
+    eval({})
+
+class Lit(n :: Real):
+  extends Expr
+  override eval(_):
+    n
+
+class Var(name :: Symbol):
+  extends Expr
+  override eval(env):
+    env[name]
+
+class Add(left :: Expr, right :: Expr):
+  extends Expr
+  override eval(env):
+    left.eval(env) + right.eval(env)
+
+class Mul(left :: Expr, right :: Expr):
+  extends Expr
+  override eval(env):
+    left.eval(env) * right.eval(env)
+
+// Problem 10: Number Pipeline with Refined Contracts & Namespace Calls
+// Focus: Combining inherited result annotations and calling methods via class/interface namespaces
+// 1. Define interface Transformer with abstract method apply(x :: Real) :: Real.
+// 2. Define class Clamp(lo :: Real, hi :: Real) implementing Transformer so apply(x) clamps x into the closed interval [lo, hi].
+// 3. Define a nonfinal class Rounder() implementing Transformer with override apply(x :: Real) :: Int that rounds x to an exact Int.
+// 4. Write run_pipeline(x :: Real, steps :: List.of(Transformer)) :: Real that threads x through each transformer in steps.
+// 5. Two Rhombus-specific checks:
+// - Call Clamp's apply using namespace syntax (Transformer.apply(Clamp(0, 10), 15)) rather than dot syntax on the object.
+// - Subclass Rounder with class BadRounder() that overrides apply to return 3.5, and confirm that calling it fails the combined Real and Int result check.
+interface Transformer:
+  method apply(x :: Real) :: Real
+
+class Clamp(lo :: Real, hi :: Real):
+  implements Transformer
+  override apply(x):
+    cond
+    | x < lo: lo
+    | x > hi: hi
+    | ~else: x
+
+class Rounder():
+  nonfinal
+  implements Transfomer
+  override apply(x :: Real):
+    math.exact(math.round(x))
+
+fun run_pipeline(x :: Real, steps :: List.of(Transformer)) :: Real:
+  for values(acc = x) (step in steps):
+    step.apply(acc)
+    
+run_pipeline(12.7, [Clamp(0, 10), Rounder()])  
+run_pipeline(4.6, [Rounder(), Clamp(0, 10)])   
+Transformer.apply(Clamp(0, 10), -3)            
