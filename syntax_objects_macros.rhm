@@ -1,0 +1,81 @@
+#lang rhombus
+
+import:
+  rhombus/meta open
+
+// Problem 1: Syntax Object Rewriter (Syntax Objects & Pattern Matching)
+// Goal: Write a regular function rotate_list(stx) that takes a syntax object representing a bracketed list literal with at least one element and returns a new syntax object with the first element moved to the end.
+
+fun
+| rotate_list('[]'):'[]'
+| rotate_list('[$first, $rest, ...]'): '[$rest, ..., $first]'
+  
+rotate_list('[1, 2, 3, 4]')
+// => '[2, 3, 4, 1]'
+rotate_list('[only]')
+// => '[only]'
+rotate_list('[]')
+
+// Problem 2: False-Coalescing Operator (Infix expr.macro & Single Evaluation)
+// Goal: Define an infix expression macro $left ?? $right that evaluates $left, returns its value if it is anything other than #false, and otherwise evaluates and returns $right.
+expr.macro '$left ?? $right':
+  'if $left | $left | $right'
+
+#false ?? "fallback"     // => "fallback"
+0 ?? "fallback"          // => 0
+"hello" ?? error("boom") // => "hello" (right side is NOT evaluated)
+
+// Problem 3: Memoized Function Definition (defn.macro & Hygiene)
+// Goal: Define a definition macro def_memo that defines a single-argument function and automatically caches its results in a private MutableMap.
+// def cache = MutableMap{};
+// fun slow_double(n):
+//   if n in cache
+//   | cache[n]
+//   | def result = block:
+//       println("computing " +& n)
+//       n * 2
+//     cache[n] := result
+//     result
+
+defn.macro 'def_memo $f($arg):
+              $body
+              ...':
+  'def cache = MutableMap{};
+   fun $f($arg):
+     if $arg in cache:
+     | cache[$arg]
+     | def result = block:
+         $body
+         ...
+       cache[$arg] := result
+       result'
+
+def_memo slow_double(n):
+  println("computing " +& n)
+  n * 2
+
+slow_double(5) // prints "computing 5", returns 10
+slow_double(5) // prints nothing, returns 10
+
+// Problem 4: Range Annotation & Pair Binding (annot.macro & bind.macro)
+// Goal: Build two small macros that extend Rhombus's annotation and binding positions:
+// - annot.macro InRange($lo, $hi): an annotation satisfied by any Int $x$ where $lo <= x && x <= $hi (combine Int and satisfying(...) with && so static Int info is preserved).
+// - bind.macro Pair($a, $b): a binding pattern that matches a 2-element List and binds $a and $b to its first and second elements.
+fun clamp_percent(p :: InRange(0, 100)):
+  p
+
+clamp_percent(50)  // => 50
+clamp_percent(150) // => annotation error
+
+def Pair(x, y) = [10, 20]
+x + y              // => 30
+
+// Problem 5: Annotated let_block (syntax_class & Multi-Clause Patterns)
+// Goal: Define a syntax_class called BindClause and an expr.macro called let_block that evaluates a sequence of local bindings followed by a body expression.
+
+let_block:
+  x = 10
+  y :: Int = x + 5
+~in:
+  x * y
+// => 150
