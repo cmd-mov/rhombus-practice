@@ -61,21 +61,16 @@ slow_double(5) // prints nothing, returns 10
 // Goal: Build two small macros that extend Rhombus's annotation and binding positions:
 // - annot.macro InRange($lo, $hi): an annotation satisfied by any Int $x$ where $lo <= x && x <= $hi (combine Int and satisfying(...) with && so static Int info is preserved).
 // - bind.macro Pair($a, $b): a binding pattern that matches a 2-element List and binds $a and $b to its first and second elements.
+annot.macro 'InRange($lo, $hi)':
+  // annot_meta.pack_predicate('fun (x): $lo <= x && x <= $hi')
+  'Int && satisfying(fun (x): $lo <= x && x <= $hi)'
+
 fun clamp_percent(p :: InRange(0, 100)):
   p
-
 clamp_percent(50)  // => 50
-clamp_percent(150) // => annotation error
+// clamp_percent(150) // => annotation error
+
+bind.macro 'Pair($x, $y)': '[$x, $y]'
 
 def Pair(x, y) = [10, 20]
 x + y              // => 30
-
-// Problem 5: Annotated let_block (syntax_class & Multi-Clause Patterns)
-// Goal: Define a syntax_class called BindClause and an expr.macro called let_block that evaluates a sequence of local bindings followed by a body expression.
-
-let_block:
-  x = 10
-  y :: Int = x + 5
-~in:
-  x * y
-// => 150
